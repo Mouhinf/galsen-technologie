@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: `${project.title} | Galsen Technologie`,
     description: project.description,
-    alternates: { canonical: `https://galsen.lingueredigital.com/realisations/${params.slug}` },
+    alternates: { canonical: `https://galsentechnologie.com/realisations/${params.slug}` },
   };
 }
 

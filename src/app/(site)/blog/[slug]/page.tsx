@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: `${post.title} | Galsen Technologie`,
     description: post.excerpt || post.title,
-    alternates: { canonical: `https://galsen.lingueredigital.com/blog/${params.slug}` },
+    alternates: { canonical: `https://galsentechnologie.com/blog/${params.slug}` },
   };
 }
 

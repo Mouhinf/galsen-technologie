@@ -14,6 +14,16 @@ const nextConfig = {
       { protocol: 'https', hostname: 'res.cloudinary.com' },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'galsen.lingueredigital.com' }],
+        destination: 'https://galsentechnologie.com/:path*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

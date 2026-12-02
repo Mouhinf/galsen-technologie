@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Nos Réalisations | Portfolio Projets Web & Mobile Dakar — Galsen Technologie',
   description: 'Portfolio de projets réalisés par Galsen Technologie : sites web, applications mobiles, plateformes IA pour des clients au Sénégal et en Afrique de l\'Ouest.',
-  alternates: { canonical: 'https://galsen.lingueredigital.com/realisations' },
+  alternates: { canonical: 'https://galsentechnologie.com/realisations' },
 };
 
 export default async function RealisationsPage() {

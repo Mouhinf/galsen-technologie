@@ -7,7 +7,7 @@ import { TrackedLink } from '@/components/ui/TrackedLink';
 export const metadata = {
   title: 'Formation Informatique Dakar | Bootcamp Développeur Web, IA, Cybersécurité — Galsen Academy',
   description: 'Galsen Academy : bootcamps développement web (12 sem.), IA & Data (10 sem.), cybersécurité (8 sem.) à Dakar. Formateurs experts. Certifiants. Inscriptions ouvertes.',
-  alternates: { canonical: 'https://galsen.lingueredigital.com/formation' },
+  alternates: { canonical: 'https://galsentechnologie.com/formation' },
 };
 
 const formations = [

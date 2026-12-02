@@ -110,7 +110,7 @@ export async function sendWelcomeEmail(email: string): Promise<void> {
             <div class="footer">
               <p>
                 Galsen Technologie — Dakar, Sénégal<br>
-                <a href="https://galsen.lingueredigital.com">galsen.lingueredigital.com</a>
+                <a href="https://galsentechnologie.com">galsentechnologie.com</a>
               </p>
               <p style="margin-top: 10px;">
                 Vous recevez cet email car vous vous êtes abonné à notre newsletter.<br>

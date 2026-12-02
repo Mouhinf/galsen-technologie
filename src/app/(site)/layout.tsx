@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     template: '%s | Galsen Technologie',
   },
   description: 'Galsen Technologie propulse votre entreprise vers le futur numérique. IA, cybersécurité, développement web, cloud et formation tech à Dakar.',
-  alternates: { canonical: 'https://galsen.lingueredigital.com' },
+  alternates: { canonical: 'https://galsentechnologie.com' },
 };
 
 export default function SiteLayout({
