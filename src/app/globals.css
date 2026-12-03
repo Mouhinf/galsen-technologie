@@ -304,3 +304,12 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* Reduced motion support for navigation drawer & targeted UI transitions */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

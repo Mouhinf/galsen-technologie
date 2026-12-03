@@ -9,8 +9,9 @@ import type { Project } from '@prisma/client';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Nos Réalisations | Portfolio Projets Web & Mobile Dakar — Galsen Technologie',
-  description: 'Portfolio de projets réalisés par Galsen Technologie : sites web, applications mobiles, plateformes IA pour des clients au Sénégal et en Afrique de l\'Ouest.',
+  title: 'Nos Réalisations — Portfolio Web & Digital à Dakar',
+  description:
+    'Découvrez les réalisations web et plateformes digitales conçues par Galsen Technologie à Dakar : immobilier, tourisme et voyages, traduction, automobile, services B2B et technologie.',
   alternates: { canonical: 'https://galsentechnologie.com/realisations' },
 };
 

@@ -134,9 +134,21 @@ export const projectSchema = z.object({
   imageUrl: z
     .string()
     .trim()
-    .url("URL d'image invalide.")
-    .min(1, "L'image est requise."),
-  liveUrl: z.string().trim().url('URL invalide.').optional().nullable(),
+    .refine(
+      (val) => val === '' || val.startsWith('/') || /^https?:\/\/.+/.test(val),
+      "URL d'image invalide (URL http(s) ou chemin relatif /... requis)."
+    )
+    .optional()
+    .default(''),
+  liveUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === '' || /^https?:\/\/.+/.test(val),
+      'URL invalide.'
+    )
+    .optional()
+    .nullable(),
   published: z.boolean().optional().default(false),
 });
 

@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ArrowUpRight, Briefcase, Filter } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, ExternalLink, Filter, Clock, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary-url';
 import { useTracking } from '@/lib/hooks/useTracking';
-import type { Project } from '@prisma/client';
 
 interface ProjectData {
   id: string;
@@ -24,160 +23,281 @@ interface RealisationsClientProps {
   projects: ProjectData[];
 }
 
-const fallbackProjects: ProjectData[] = [
-  { id: '', slug: 'ai-health-monitor', title: 'AI Health Monitor', category: 'IA & DATA', client: 'Ministère Santé', year: '2023', description: '', techStack: '["Python","TensorFlow","FastAPI"]', imageUrl: '/projects/ai-health.webp', liveUrl: null },
-  { id: '', slug: 'ecopay-app', title: 'EcoPay App', category: 'WEB & MOBILE', client: 'EcoBank', year: '2024', description: '', techStack: '["Next.js","Flutter","Stripe"]', imageUrl: '/projects/ecopay.webp', liveUrl: null },
-  { id: '', slug: 'securecloud-gov', title: 'SecureCloud Gov', category: 'CYBERSÉCURITÉ', client: 'ADIE', year: '2023', description: '', techStack: '["AWS","Docker","SIEM"]', imageUrl: '/projects/securecloud.webp', liveUrl: null },
-  { id: '', slug: 'smartagri-data', title: 'SmartAgri Data', category: 'IA & DATA', client: 'AgriSen', year: '2022', description: '', techStack: '["IoT","ML","React"]', imageUrl: '/projects/smartagri.webp', liveUrl: null },
-  { id: '', slug: 'logistics-tracker', title: 'Logistics Tracker', category: 'WEB & MOBILE', client: 'Port Dakar', year: '2024', description: '', techStack: '["Node.js","MongoDB","React Native"]', imageUrl: '/projects/logistics.webp', liveUrl: null },
-  { id: '', slug: 'edutech-portal', title: 'EduTech Portal', category: 'CLOUD', client: 'UCAD', year: '2023', description: '', techStack: '["AWS","Next.js","PostgreSQL"]', imageUrl: '/projects/edutech.webp', liveUrl: null },
-];
+const ALL_FILTER = 'Tous les projets';
 
-const getTech = (p: ProjectData) => {
-  try { return JSON.parse(p.techStack); } catch { return []; }
+const getTech = (p: ProjectData): string[] => {
+  try {
+    const parsed = JSON.parse(p.techStack);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 };
 
-const formatCategory = (cat: string) => {
-  const words = cat.split(/[&\-\s]+/);
-  return words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' & ');
+const normalizeCategory = (cat: string): string => {
+  const trimmed = cat.trim();
+  if (!trimmed) return 'Autres';
+  // Preserve human-authored mixed-case French categories verbatim
+  if (trimmed !== trimmed.toUpperCase()) return trimmed;
+  return trimmed
+    .toLowerCase()
+    .replace(/^\p{L}/u, (c) => c.toUpperCase());
 };
 
 export default function RealisationsClient({ projects }: RealisationsClientProps) {
   const { trackEvent } = useTracking();
-  const display = projects.length > 0 ? projects : fallbackProjects;
-  const [activeFilter, setActiveFilter] = useState('Tous');
+  const [activeFilter, setActiveFilter] = useState(ALL_FILTER);
 
-  const categories = ['Tous', ...Array.from(new Set(display.map(p => formatCategory(p.category))))];
+  const orderedProjects = useMemo(() => {
+    return [...projects].sort((a, b) => {
+      const aReady = a.liveUrl && a.imageUrl ? 0 : 1;
+      const bReady = b.liveUrl && b.imageUrl ? 0 : 1;
+      return aReady - bReady;
+    });
+  }, [projects]);
 
-  const filtered = activeFilter === 'Tous'
-    ? display
-    : display.filter(p => formatCategory(p.category) === activeFilter);
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of orderedProjects) {
+      const label = normalizeCategory(p.category);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    return counts;
+  }, [orderedProjects]);
+
+  const categories = useMemo(
+    () => [ALL_FILTER, ...Array.from(categoryCounts.keys())],
+    [categoryCounts]
+  );
+
+  const filtered = useMemo(
+    () =>
+      activeFilter === ALL_FILTER
+        ? orderedProjects
+        : orderedProjects.filter((p) => normalizeCategory(p.category) === activeFilter),
+    [orderedProjects, activeFilter]
+  );
 
   return (
-    <main id="main-content" className="min-h-screen">
-      <section className="pt-40 pb-12 relative">
+    <div className="w-full">
+      <section className="pt-28 sm:pt-36 md:pt-40 pb-10 relative">
         <div className="max-w-[1320px] mx-auto px-4">
-          <div className="mb-12">
-            <div className="section-label mb-6 animate-fade-in-up" style={{ animationDelay: '0s' }}>
+          <div className="mb-10">
+            <div className="section-label mb-5 animate-fade-in-up" style={{ animationDelay: '0s' }}>
               Portfolio
             </div>
-            <h1 className="text-5xl md:text-6xl font-display font-bold text-white mb-4 animate-fade-in-up" style={{ animationDelay: '0.08s' }}>
+            <h1
+              className="text-3xl sm:text-5xl md:text-6xl font-display font-bold text-white mb-4 leading-tight animate-fade-in-up"
+              style={{ animationDelay: '0.06s' }}
+            >
               Nos Réalisations
             </h1>
-            <p className="text-white/70 font-body max-w-xl text-lg animate-fade-in-up" style={{ animationDelay: '0.16s' }}>
-              Découvrez nos projets qui transforment le paysage technologique africain.
+            <p
+              className="text-white/75 font-body max-w-2xl text-base sm:text-lg leading-relaxed animate-fade-in-up"
+              style={{ animationDelay: '0.12s' }}
+            >
+              Plateformes web, sites institutionnels et solutions digitales sur mesure conçues à Dakar pour des entreprises de l&apos;immobilier, du tourisme, de la traduction, de l&apos;automobile et des services B2B.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-            <Filter size={14} className="text-white/50 mr-1" />
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveFilter(cat)}
-                aria-pressed={activeFilter === cat}
-                aria-label={`Filtrer par ${cat}`}
-                className={`px-5 py-2 rounded-full text-xs font-mono tracking-widest uppercase transition-all duration-300 ${
-                  activeFilter === cat
-                    ? 'bg-[var(--green-l)] text-black font-bold shadow-[0_0_20px_rgba(34,197,94,0.3)]'
-                    : 'border border-white/10 text-white/70 hover:text-white hover:border-white/30 hover:bg-white/[0.03]'
-                }`}
+          {projects.length > 0 && (
+            <div
+              className="flex flex-col sm:flex-row sm:items-center gap-3 animate-fade-in-up"
+              style={{ animationDelay: '0.18s' }}
+            >
+              <div
+                role="group"
+                aria-label="Filtrer les réalisations par secteur"
+                className="flex flex-nowrap sm:flex-wrap items-center gap-2.5 overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 sm:pb-0"
               >
-                {cat}
-              </button>
-            ))}
-            <span className="text-[11px] font-mono text-white/70 ml-auto hidden md:block">
-              {filtered.length} projet{filtered.length !== 1 ? 's' : ''}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-12 pb-24">
-        <div className="max-w-[1320px] mx-auto px-4">
-          <div key={activeFilter} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 transition-opacity duration-300">
-            {filtered.map((p, i) => {
-              const techs = getTech(p);
-              const isFallback = fallbackProjects.some(fp => fp.slug === p.slug);
-              const cardContent = (
-                <>
-                  <div className="aspect-[4/3] relative overflow-hidden bg-white/5">
-                    <img
-                      src={optimizeCloudinaryUrl(p.imageUrl, { width: 600, height: 450 })}
-                      alt={p.title}
-                      width={600}
-                      height={450}
-                      loading={i < 3 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700 opacity-60 group-hover:opacity-80"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-
-                    <div className="absolute top-4 left-4 z-10">
-                      <span className="text-[9px] font-mono tracking-widest bg-[var(--green-l)]/15 text-[var(--green-l)] border border-[var(--green-l)]/30 px-3 py-1 rounded-full backdrop-blur-sm">
-                        {formatCategory(p.category)}
-                      </span>
-                    </div>
-
-                    <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 translate-x-2 -translate-y-2 group-hover:translate-x-0 group-hover:translate-y-0 transition-all duration-500">
-                      <div className="w-9 h-9 rounded-full bg-[var(--green-l)]/20 border border-[var(--green-l)]/30 backdrop-blur-sm flex items-center justify-center">
-                        <ArrowUpRight size={14} className="text-[var(--green-l)]" />
-                      </div>
-                    </div>
-
-                    <div className="absolute bottom-0 left-0 w-full p-5">
-                      <h2 className="text-xl font-heading font-bold text-white mb-1.5 group-hover:text-[var(--green-l)] transition-colors">
-                        {p.title}
-                      </h2>
-                      <div className="flex items-center gap-3 text-[10px] font-mono text-white/70">
-                        {p.client && (
-                          <span className="flex items-center gap-1">
-                            <Briefcase size={10} />
-                            {p.client}
-                          </span>
-                        )}
-                        {p.year && <span>{p.year}</span>}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-5 border-t border-white/[0.04]">
-                    {techs.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {techs.map((t: string) => (
-                          <span
-                            key={t}
-                            className="text-[9px] font-mono text-white/70 bg-white/[0.03] border border-white/[0.05] px-2 py-0.5 rounded group-hover:border-white/10 group-hover:text-white/70 transition-colors"
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-[var(--green-l)] via-[var(--gold)] to-[var(--green-l)] scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
-                </>
-              );
-              return isFallback ? (
-                <div key={p.slug} className="group relative overflow-hidden rounded-2xl glass-card cursor-default h-full animate-fade-in-up" style={{ animationDelay: `${i * 0.08}s` }}>
-                  {cardContent}
-                </div>
-              ) : (
-                <Link key={p.slug} href={`/realisations/${p.slug}`} onClick={() => trackEvent('click', { label: p.title, href: `/realisations/${p.slug}` })} className="group relative overflow-hidden rounded-2xl glass-card cursor-pointer h-full animate-fade-in-up" style={{ animationDelay: `${i * 0.08}s` }}>
-                  {cardContent}
-                </Link>
-              );
-            })}
-          </div>
-
-          {filtered.length === 0 && (
-            <div className="text-center py-20">
-              <p className="text-white/70 font-mono text-sm">Aucun projet trouvé dans cette catégorie.</p>
+                <Filter size={14} className="text-white/50 shrink-0 hidden sm:block mr-1" aria-hidden="true" />
+                {categories.map((cat) => {
+                  const count = cat === ALL_FILTER ? projects.length : categoryCounts.get(cat) || 0;
+                  const isSelected = activeFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveFilter(cat)}
+                      aria-pressed={isSelected}
+                      className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs font-mono tracking-wider transition-all duration-200 touch-manipulation ${
+                        isSelected
+                          ? 'bg-[var(--green-l)] text-black font-bold shadow-[0_0_20px_rgba(34,197,94,0.3)]'
+                          : 'border border-white/15 bg-white/[0.02] text-white/80 hover:text-white hover:border-white/35 hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {cat} <span className={isSelected ? 'text-black/75' : 'text-white/55'}>({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-xs font-mono text-white/70 sm:ml-auto shrink-0">
+                {filtered.length} projet{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''}
+              </span>
             </div>
           )}
         </div>
       </section>
-    </main>
+
+      <section className="py-8 pb-24">
+        <div className="max-w-[1320px] mx-auto px-4">
+          {filtered.length > 0 ? (
+            <div
+              key={activeFilter}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            >
+              {filtered.map((p, i) => {
+                const techs = getTech(p);
+                const categoryLabel = normalizeCategory(p.category);
+                const hasImage = Boolean(p.imageUrl && p.imageUrl.trim().length > 0);
+                const isLive = Boolean(p.liveUrl && p.liveUrl.trim().length > 0);
+
+                return (
+                  <article
+                    key={p.slug}
+                    className="group relative flex flex-col overflow-hidden rounded-2xl glass-card h-full"
+                  >
+                    {/* Visual Capture (exact 16:10 ratio matching 1440x900 desktop captures) */}
+                    <div className="aspect-[16/10] relative overflow-hidden bg-[#070B09] border-b border-white/[0.06] shrink-0">
+                      <Link
+                        href={`/realisations/${p.slug}`}
+                        onClick={() => trackEvent('click', { label: p.title, href: `/realisations/${p.slug}` })}
+                        className="block w-full h-full focus-visible:outline-2 focus-visible:outline-[var(--green-l)]"
+                      >
+                        {hasImage ? (
+                          <>
+                            <img
+                              src={optimizeCloudinaryUrl(p.imageUrl, { width: 720, height: 450 })}
+                              alt={`Capture d'écran du site ${p.title} (${categoryLabel}) réalisé par Galsen Technologie`}
+                              width={720}
+                              height={450}
+                              loading={i < 3 ? 'eager' : 'lazy'}
+                              fetchPriority={i === 0 ? 'high' : undefined}
+                              decoding="async"
+                              className="object-cover object-top w-full h-full transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                            <div
+                              className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/70 to-transparent pointer-events-none"
+                              aria-hidden="true"
+                            />
+                          </>
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center bg-gradient-to-br from-[#0B120E] via-[#070A08] to-black">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-[var(--gold)]/15 text-[var(--gold-l)] border border-[var(--gold)]/35 mb-3">
+                              <Clock size={12} aria-hidden="true" />
+                              Déploiement en attente
+                            </span>
+                            <p className="text-sm font-heading font-semibold text-white/90">
+                              {p.title}
+                            </p>
+                            <p className="text-xs text-white/65 mt-1 max-w-[260px]">
+                              Domaine en attente de mise en ligne — capture authentique ajoutée dès déploiement.
+                            </p>
+                          </div>
+                        )}
+                      </Link>
+
+                      <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                        <span className="inline-block text-[10px] font-mono tracking-wider uppercase bg-black/85 text-[var(--green-l)] border border-[var(--green-l)]/40 px-2.5 py-1 rounded-full backdrop-blur-sm">
+                          {categoryLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Content */}
+                    <div className="p-5 sm:p-6 flex flex-col flex-1">
+                      <div className="mb-3">
+                        <h2 className="text-xl font-heading font-bold text-white group-hover:text-[var(--green-l)] transition-colors leading-snug">
+                          <Link
+                            href={`/realisations/${p.slug}`}
+                            onClick={() => trackEvent('click', { label: p.title, href: `/realisations/${p.slug}` })}
+                            className="focus-visible:outline-2 focus-visible:outline-[var(--green-l)] rounded"
+                          >
+                            {p.title}
+                          </Link>
+                        </h2>
+                        {(p.client || p.year) && (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-white/65 mt-1.5">
+                            {p.client && (
+                              <span className="inline-flex items-center gap-1">
+                                <Briefcase size={11} aria-hidden="true" />
+                                {p.client}
+                              </span>
+                            )}
+                            {p.year && <span>{p.year}</span>}
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="text-sm text-white/80 font-body leading-relaxed mb-4">
+                        {p.description}
+                      </p>
+
+                      {techs.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mb-5" aria-label="Technologies vérifiées">
+                          {techs.slice(0, 5).map((t) => (
+                            <span
+                              key={t}
+                              className="text-[11px] font-mono text-white/80 bg-white/[0.04] border border-white/10 px-2.5 py-0.5 rounded"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                          {techs.length > 5 && (
+                            <span className="text-[11px] font-mono text-white/65 bg-white/[0.03] border border-white/10 px-2 py-0.5 rounded">
+                              +{techs.length - 5}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Action Footer */}
+                      <div className="mt-auto pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                        <Link
+                          href={`/realisations/${p.slug}`}
+                          onClick={() => trackEvent('click', { label: p.title, href: `/realisations/${p.slug}` })}
+                          className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--green-l)] hover:text-white font-semibold min-h-[36px] py-1.5 transition-colors"
+                        >
+                          <span>Découvrir le projet</span>
+                          <ArrowRight size={14} aria-hidden="true" />
+                        </Link>
+
+                        {isLive && p.liveUrl ? (
+                          <a
+                            href={p.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-mono text-white/80 hover:text-[var(--blue)] border border-white/15 hover:border-[var(--blue)]/50 px-3 py-1.5 min-h-[36px] rounded-lg transition-colors"
+                          >
+                            <span>Visiter le site</span>
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--gold-l)] bg-[var(--gold)]/10 border border-[var(--gold)]/30 px-2.5 py-1 rounded-lg">
+                            <Clock size={11} aria-hidden="true" />
+                            Mise en ligne en cours
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-[var(--green-l)] via-[var(--gold)] to-[var(--green-l)] scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left pointer-events-none"
+                      aria-hidden="true"
+                    />
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-center py-20 glass-card p-8">
+              <p className="text-white/80 font-mono text-sm">
+                Aucun projet publié dans cette catégorie pour le moment.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }

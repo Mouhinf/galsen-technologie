@@ -20,7 +20,20 @@ interface Project {
   createdAt: string;
 }
 
-const CATEGORIES = ['Web & Mobile', 'IA & Data', 'Cybersécurité', 'Cloud', 'Formation', 'Conseil'];
+const CATEGORIES = [
+  'Immobilier',
+  'Tourisme et voyages',
+  'Traduction et interprétation',
+  'Automobile',
+  'Services aux entreprises',
+  'Technologie',
+  'Web & Mobile',
+  'IA & Data',
+  'Cybersécurité',
+  'Cloud',
+  'Formation',
+  'Conseil',
+];
 
 export default function AdminProjetsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -31,9 +44,9 @@ export default function AdminProjetsPage() {
 
   const [form, setForm] = useState({
     title: '',
-    category: 'Web & Mobile',
+    category: 'Immobilier',
     client: '',
-    year: new Date().getFullYear().toString(),
+    year: '',
     description: '',
     content: '',
     techStack: '',
@@ -53,7 +66,7 @@ export default function AdminProjetsPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ title: '', category: 'Web & Mobile', client: '', year: new Date().getFullYear().toString(), description: '', content: '', techStack: '', imageUrl: '', liveUrl: '', published: false });
+    setForm({ title: '', category: 'Immobilier', client: '', year: '', description: '', content: '', techStack: '', imageUrl: '', liveUrl: '', published: false });
     setShowModal(true);
   };
 
@@ -188,7 +201,7 @@ export default function AdminProjetsPage() {
                 <div>
                   <label className="block text-[11px] font-mono text-white/40 uppercase tracking-wider mb-2">Catégorie *</label>
                   <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm focus:border-[var(--green-l)] focus:outline-none">
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    {Array.from(new Set([...CATEGORIES, ...(form.category ? [form.category] : [])])).map(c => <option key={c} value={c} className="bg-[#0A0A0A] text-white">{c}</option>)}
                   </select>
                 </div>
                 <div>
@@ -220,8 +233,13 @@ export default function AdminProjetsPage() {
               <ImageUpload
                 value={form.imageUrl}
                 onChange={(url) => setForm({ ...form, imageUrl: url })}
-                label="Image *"
+                label="Capture d'écran (optionnelle si déploiement en attente)"
               />
+
+              <div>
+                <label className="block text-[11px] font-mono text-white/40 uppercase tracking-wider mb-2">Chemin ou URL directe de la capture</label>
+                <input value={form.imageUrl} onChange={e => setForm({ ...form, imageUrl: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm focus:border-[var(--green-l)] focus:outline-none transition-colors" placeholder="/projects/mon-projet/desktop.webp ou https://res.cloudinary.com/..." />
+              </div>
 
               <div>
                 <label className="block text-[11px] font-mono text-white/40 uppercase tracking-wider mb-2">URL du site (optionnel)</label>
@@ -238,7 +256,7 @@ export default function AdminProjetsPage() {
 
             <div className="flex gap-3 pt-4 border-t border-white/[0.06]">
               <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-3 rounded-lg border border-white/10 text-white/60 hover:text-white hover:border-white/20 text-sm transition-colors">Annuler</button>
-              <button onClick={handleSave} disabled={saving || !form.title || !form.description || !form.imageUrl} className="flex-1 btn-primary text-xs flex items-center justify-center gap-2 disabled:opacity-40">
+              <button onClick={handleSave} disabled={saving || !form.title || !form.description} className="flex-1 btn-primary text-xs flex items-center justify-center gap-2 disabled:opacity-40">
                 <Save size={16} /> {saving ? 'Enregistrement...' : editing ? 'Modifier' : 'Créer'}
               </button>
             </div>
