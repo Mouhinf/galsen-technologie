@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { generateSlug } from '@/lib/slug';
 import { projectSchema, formatZodErrors } from '@/lib/validation';
+import { sortPortfolioProjects } from '@/lib/portfolio-seed-data';
 
 export async function GET() {
   const projects = await prisma.project.findMany({ orderBy: { createdAt: 'desc' } });
-  return NextResponse.json(projects);
+  return NextResponse.json(sortPortfolioProjects(projects));
 }
 
 export async function POST(req: NextRequest) {

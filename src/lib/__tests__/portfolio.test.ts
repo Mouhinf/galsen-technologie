@@ -1,4 +1,9 @@
-import { PORTFOLIO_PROJECTS_SEED, PORTFOLIO_CATEGORIES } from '../portfolio-seed-data';
+import {
+  PORTFOLIO_PROJECTS_SEED,
+  PORTFOLIO_CATEGORIES,
+  PORTFOLIO_HEADLINE_SLUGS,
+  sortPortfolioProjects,
+} from '../portfolio-seed-data';
 import { projectSchema } from '../validation';
 
 describe('Portfolio seed data & validation', () => {
@@ -64,5 +69,37 @@ describe('Portfolio seed data & validation', () => {
       published: true,
     });
     expect(cloudParsed.success).toBe(true);
+  });
+
+  it('orders the 6 headline projects first in exact priority and keeps pending projects last', () => {
+    const reversed = [...PORTFOLIO_PROJECTS_SEED].reverse();
+    const sorted = sortPortfolioProjects(reversed);
+
+    expect(sorted.slice(0, 6).map((p) => p.slug)).toEqual([
+      'sentrados',
+      'terra-vision-immo',
+      'alfayda-voyage',
+      'senegalese-consulting-services',
+      'diaz-automobile',
+      'slaac-voyages',
+    ]);
+    expect(PORTFOLIO_HEADLINE_SLUGS).toEqual([
+      'sentrados',
+      'terra-vision-immo',
+      'alfayda-voyage',
+      'senegalese-consulting-services',
+      'diaz-automobile',
+      'slaac-voyages',
+    ]);
+    expect(sorted[sorted.length - 1].slug).toBe('cheikhany-immo');
+
+    // A future live project created via admin appears right after the 6 pinned projects
+    const withNew = sortPortfolioProjects([
+      { slug: 'nouveau-projet-client', imageUrl: '/projects/new.webp', liveUrl: 'https://example.com' },
+      ...reversed,
+    ]);
+    expect(withNew.slice(0, 6).map((p) => p.slug)).toEqual(PORTFOLIO_HEADLINE_SLUGS);
+    expect(withNew[6].slug).toBe('nouveau-projet-client');
+    expect(withNew[withNew.length - 1].slug).toBe('cheikhany-immo');
   });
 });

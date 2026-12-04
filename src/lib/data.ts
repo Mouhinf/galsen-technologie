@@ -1,4 +1,5 @@
 import prisma from './prisma';
+import { sortPortfolioProjects } from './portfolio-seed-data';
 
 export async function getServices() {
   try {
@@ -13,10 +14,11 @@ export async function getServices() {
 
 export async function getProjects() {
   try {
-    return await prisma.project.findMany({
+    const projects = await prisma.project.findMany({
       where: { published: true },
       orderBy: { createdAt: 'desc' },
     });
+    return sortPortfolioProjects(projects);
   } catch {
     return [];
   }
@@ -24,11 +26,11 @@ export async function getProjects() {
 
 export async function getFeaturedProjects(limit = 3) {
   try {
-    return await prisma.project.findMany({
+    const projects = await prisma.project.findMany({
       where: { published: true },
       orderBy: { createdAt: 'desc' },
-      take: limit,
     });
+    return sortPortfolioProjects(projects).slice(0, limit);
   } catch {
     return [];
   }
