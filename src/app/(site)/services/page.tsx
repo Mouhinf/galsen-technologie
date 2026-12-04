@@ -8,7 +8,7 @@ import { TrackedLink } from '@/components/ui/TrackedLink';
 export const metadata = {
   title: 'Nos Services IT | Développement Web, IA, Cybersécurité, Cloud — Galsen Technologie Dakar',
   description: 'Découvrez les 6 services de Galsen Technologie : développement web, IA & data science, cybersécurité, cloud, formation tech et conseil IT. Agence informatique à Dakar.',
-  alternates: { canonical: 'https://galsen.lingueredigital.com/services' },
+  alternates: { canonical: 'https://galsentechnologie.com/services' },
 };
 import Link from 'next/link';
 import { MessageCircle, ArrowRight } from 'lucide-react';

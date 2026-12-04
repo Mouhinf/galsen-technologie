@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { MetadataRoute } from 'next';
 
-const BASE = 'https://galsen.lingueredigital.com';
+export const dynamic = 'force-dynamic';
+
+const BASE = 'https://galsentechnologie.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

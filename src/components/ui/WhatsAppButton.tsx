@@ -21,15 +21,22 @@ export default function WhatsAppButton() {
       </a>
       <style>{`
         .wa-float {
-          position: fixed; bottom: 28px; right: 28px;
-          z-index: 9999; background: #25D366; color: #fff;
+          position: fixed;
+          bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+          right: calc(24px + env(safe-area-inset-right, 0px));
+          z-index: 40; background: #25D366; color: #fff;
           border-radius: 50px; padding: 13px 18px;
           display: flex; align-items: center; gap: 9px;
           text-decoration: none; font-size: 13px;
           font-weight: 600;
           box-shadow: 0 4px 18px rgba(37,211,102,.45);
-          transition: all .3s ease;
+          transition: opacity .2s ease, transform .3s ease, box-shadow .3s ease;
           animation: waPulse 2.5s infinite;
+        }
+        html[data-mobile-menu-open="true"] .wa-float {
+          opacity: 0;
+          pointer-events: none;
+          visibility: hidden;
         }
         .wa-float:hover {
           transform: scale(1.06);

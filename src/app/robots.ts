@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin/', '/api/', '/_next/'],
       },
     ],
-    sitemap: 'https://galsen.lingueredigital.com/sitemap.xml',
+    sitemap: 'https://galsentechnologie.com/sitemap.xml',
   };
 }

@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Blog Tech Sénégal | IA, Web, Cybersécurité, Digital Afrique — Galsen Technologie',
   description: 'Blog tech de Galsen Technologie : IA, développement web, cybersécurité, cloud et transformation digitale au Sénégal et en Afrique. Articles par des experts.',
-  alternates: { canonical: 'https://galsen.lingueredigital.com/blog' },
+  alternates: { canonical: 'https://galsentechnologie.com/blog' },
 };
 
 export default async function BlogPage() {

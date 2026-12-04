@@ -15,7 +15,7 @@ import type { Post, Testimonial } from '@prisma/client';
 export const metadata = {
   title: 'Galsen Technologie | Entreprise Informatique à Dakar, Sénégal — Développement Web, IA & Cybersécurité',
   description: 'Galsen Technologie, entreprise informatique à Dakar, Sénégal. Développement web & mobile, Intelligence Artificielle, Cybersécurité, Cloud et Formation tech. Devis gratuit 24h. ☎ +221 70 000 30 04',
-  alternates: { canonical: 'https://galsen.lingueredigital.com' },
+  alternates: { canonical: 'https://galsentechnologie.com' },
 };
 
 export const dynamic = 'force-dynamic';
