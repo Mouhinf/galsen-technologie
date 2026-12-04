@@ -5,6 +5,7 @@ import { ArrowRight, ExternalLink, Filter, Clock, Briefcase } from 'lucide-react
 import Link from 'next/link';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary-url';
 import { useTracking } from '@/lib/hooks/useTracking';
+import { sortPortfolioProjects } from '@/lib/portfolio-seed-data';
 
 interface ProjectData {
   id: string;
@@ -39,22 +40,17 @@ const normalizeCategory = (cat: string): string => {
   if (!trimmed) return 'Autres';
   // Preserve human-authored mixed-case French categories verbatim
   if (trimmed !== trimmed.toUpperCase()) return trimmed;
-  return trimmed
-    .toLowerCase()
-    .replace(/^\p{L}/u, (c) => c.toUpperCase());
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 };
 
 export default function RealisationsClient({ projects }: RealisationsClientProps) {
   const { trackEvent } = useTracking();
   const [activeFilter, setActiveFilter] = useState(ALL_FILTER);
 
-  const orderedProjects = useMemo(() => {
-    return [...projects].sort((a, b) => {
-      const aReady = a.liveUrl && a.imageUrl ? 0 : 1;
-      const bReady = b.liveUrl && b.imageUrl ? 0 : 1;
-      return aReady - bReady;
-    });
-  }, [projects]);
+  const orderedProjects = useMemo(
+    () => sortPortfolioProjects(projects),
+    [projects]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();

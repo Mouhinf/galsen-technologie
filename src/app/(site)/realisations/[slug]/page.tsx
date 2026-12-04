@@ -11,7 +11,11 @@ import prisma from '@/lib/prisma';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { serverSanitizeHtml } from '@/lib/server-sanitize';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary-url';
-import { PORTFOLIO_MEDIA_FOLDERS, PORTFOLIO_SLUG_ALIASES } from '@/lib/portfolio-seed-data';
+import {
+  PORTFOLIO_MEDIA_FOLDERS,
+  PORTFOLIO_SLUG_ALIASES,
+  sortPortfolioProjects,
+} from '@/lib/portfolio-seed-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -122,11 +126,11 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
   const isLive = Boolean(project.liveUrl && project.liveUrl.trim().length > 0);
   const gallery = hasImage ? getSupplementaryGallery(project.slug, project.title, project.imageUrl) : [];
 
-  const relatedProjects = await prisma.project.findMany({
+  const relatedProjectsRaw = await prisma.project.findMany({
     where: { published: true, category: project.category, slug: { not: project.slug } },
-    take: 3,
     orderBy: { createdAt: 'desc' },
   });
+  const relatedProjects = sortPortfolioProjects(relatedProjectsRaw).slice(0, 3);
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',

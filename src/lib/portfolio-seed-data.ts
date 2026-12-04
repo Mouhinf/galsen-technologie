@@ -40,13 +40,62 @@ export const PORTFOLIO_SLUG_ALIASES: Record<string, string> = {
   'assirik-nettoiement': 'assirik-tours-nettoiement',
 };
 
+export const PORTFOLIO_HEADLINE_SLUGS: readonly string[] = [
+  'sentrados',
+  'terra-vision-immo',
+  'alfayda-voyage',
+  'senegalese-consulting-services',
+  'diaz-automobile',
+  'slaac-voyages',
+];
+
+export const PORTFOLIO_DISPLAY_ORDER: readonly string[] = [
+  ...PORTFOLIO_HEADLINE_SLUGS,
+  'site-internet-pour-une-plateforme-multi-services',
+  'assirik-tours-nettoiement',
+  'site-internet-pour-entreprise-informatique',
+  'cheikhany-immo',
+];
+
+const PORTFOLIO_RANK = new Map<string, number>(
+  PORTFOLIO_DISPLAY_ORDER.map((slug, index) => [slug, index])
+);
+
+export function sortPortfolioProjects<
+  T extends { slug: string; imageUrl?: string | null; liveUrl?: string | null }
+>(projects: readonly T[]): T[] {
+  const headlineCount = PORTFOLIO_HEADLINE_SLUGS.length;
+  return [...projects].sort((a, b) => {
+    const aReady = a.liveUrl && a.imageUrl ? 0 : 1;
+    const bReady = b.liveUrl && b.imageUrl ? 0 : 1;
+    if (aReady !== bReady) return aReady - bReady;
+
+    const aRankRaw = PORTFOLIO_RANK.get(a.slug);
+    const bRankRaw = PORTFOLIO_RANK.get(b.slug);
+    const aRank =
+      aRankRaw === undefined
+        ? headlineCount
+        : aRankRaw < headlineCount
+          ? aRankRaw
+          : aRankRaw + 1;
+    const bRank =
+      bRankRaw === undefined
+        ? headlineCount
+        : bRankRaw < headlineCount
+          ? bRankRaw
+          : bRankRaw + 1;
+
+    return aRank - bRank;
+  });
+}
+
 export const PORTFOLIO_MEDIA_FOLDERS: Record<string, string> = {
   'sentrados': 'sentrados',
   'terra-vision-immo': 'terra-vision-immo',
   'alfayda-voyage': 'alfayda-voyage',
   'senegalese-consulting-services': 'senegalese-consulting-services',
-  'slaac-voyages': 'slaac-voyages',
   'diaz-automobile': 'diaz-automobile',
+  'slaac-voyages': 'slaac-voyages',
   'assirik-tours-nettoiement': 'assirik-tours-nettoiement',
   'site-internet-pour-entreprise-informatique': 'linguere-digital',
   'site-internet-pour-une-plateforme-multi-services': 'assirik-tours',
@@ -207,44 +256,6 @@ export const PORTFOLIO_PROJECTS_SEED: PortfolioProjectSeed[] = [
     published: true,
   },
   {
-    slug: 'slaac-voyages',
-    title: 'SLAAC Voyages',
-    category: 'Tourisme et voyages',
-    sectorDetail: 'Tourisme et mobilité internationale',
-    client: 'SLAAC Voyages',
-    year: null,
-    description:
-      "Conception de la plateforme bilingue FR/EN de SLAAC Voyages, agence de voyages, conciergerie touristique et réceptif DMC à Dakar Plateau. Le site présente les circuits au Sénégal, les transferts AIBD, les hébergements, les offres corporate et JOJ Dakar 2026 ainsi que les demandes de devis mobiles.",
-    content: `<h2>Contexte</h2>
-<p>Implantée à Dakar Plateau, <strong>SLAAC Voyages</strong> opère à la fois comme agence de voyages, conciergerie touristique et réceptif DMC pour les voyageurs internationaux, la diaspora et les délégations d'affaires. L'agence souhaitait une plateforme moderne capable d'adresser un public francophone et anglophone et de segmenter immédiatement ses visiteurs selon leur projet de déplacement.</p>
-
-<h2>Objectifs</h2>
-<ul>
-  <li>Orienter rapidement chaque visiteur dès l'accueil selon sa situation : séjour réceptif au Sénégal, voyage à l'international ou déplacement d'affaires et délégations.</li>
-  <li>Mettre en valeur les six pôles de prestations de l'agence ainsi que le dispositif dédié aux Jeux Olympiques de la Jeunesse Dakar 2026.</li>
-  <li>Proposer une expérience bilingue (français / anglais) fluide et parfaitement lisible sur smartphone.</li>
-  <li>Faciliter la conversion par des formulaires de devis directs et un accès immédiat à la conciergerie WhatsApp.</li>
-</ul>
-
-<h2>Solution développée</h2>
-<p>Galsen Technologie a développé la plateforme web de <strong>SLAAC Voyages</strong> sous <strong>Next.js</strong>, <strong>React</strong> et <strong>Tailwind CSS</strong>, hébergée sur <strong>Vercel</strong>. Dès la page d'accueil, un module d'orientation express guide l'utilisateur vers les forfaits adaptés, complété par des pages détaillées pour les excursions, la billetterie, l'assistance visas, les hébergements et les guides de voyage.</p>
-
-<h2>Fonctionnalités principales</h2>
-<ul>
-  <li>Plateforme bilingue français et anglais (FR / EN) adaptée aux voyageurs locaux, à la diaspora et aux délégations internationales.</li>
-  <li>Orientation rapide en 3 parcours : accueil au Sénégal (transferts AIBD, résidences vérifiées, excursions), mobilité internationale (visas, billets, Omra, croisières) et voyages d'affaires / MICE.</li>
-  <li>Présentation structurée des 6 pôles de prestations et page dédiée à l'accompagnement logistique JOJ Dakar 2026 (/dakar-2026).</li>
-  <li>Catalogue d'excursions et circuits (Île de Gorée, Lac Rose, Delta du Saloum, Saint-Louis, Parc du Djoudj, Casamance) et espace guides.</li>
-  <li>Formulaires de demande de devis intégrés et bouton de conciergerie WhatsApp optimisés pour la navigation mobile.</li>
-</ul>`,
-    techStack: ['Next.js', 'React', 'Tailwind CSS', 'Vercel'],
-    imageUrl: '/projects/slaac-voyages/desktop.webp',
-    mediaFolder: 'slaac-voyages',
-    liveUrl: 'https://slaacvoyages.com',
-    deploymentStatus: 'EN_PRODUCTION',
-    published: true,
-  },
-  {
     slug: 'diaz-automobile',
     title: 'Diaz Automobile',
     category: 'Automobile',
@@ -279,6 +290,44 @@ export const PORTFOLIO_PROJECTS_SEED: PortfolioProjectSeed[] = [
     imageUrl: '/projects/diaz-automobile/desktop.webp',
     mediaFolder: 'diaz-automobile',
     liveUrl: 'https://diazautomobile.com',
+    deploymentStatus: 'EN_PRODUCTION',
+    published: true,
+  },
+  {
+    slug: 'slaac-voyages',
+    title: 'SLAAC Voyages',
+    category: 'Tourisme et voyages',
+    sectorDetail: 'Tourisme et mobilité internationale',
+    client: 'SLAAC Voyages',
+    year: null,
+    description:
+      "Conception de la plateforme bilingue FR/EN de SLAAC Voyages, agence de voyages, conciergerie touristique et réceptif DMC à Dakar Plateau. Le site présente les circuits au Sénégal, les transferts AIBD, les hébergements, les offres corporate et JOJ Dakar 2026 ainsi que les demandes de devis mobiles.",
+    content: `<h2>Contexte</h2>
+<p>Implantée à Dakar Plateau, <strong>SLAAC Voyages</strong> opère à la fois comme agence de voyages, conciergerie touristique et réceptif DMC pour les voyageurs internationaux, la diaspora et les délégations d'affaires. L'agence souhaitait une plateforme moderne capable d'adresser un public francophone et anglophone et de segmenter immédiatement ses visiteurs selon leur projet de déplacement.</p>
+
+<h2>Objectifs</h2>
+<ul>
+  <li>Orienter rapidement chaque visiteur dès l'accueil selon sa situation : séjour réceptif au Sénégal, voyage à l'international ou déplacement d'affaires et délégations.</li>
+  <li>Mettre en valeur les six pôles de prestations de l'agence ainsi que le dispositif dédié aux Jeux Olympiques de la Jeunesse Dakar 2026.</li>
+  <li>Proposer une expérience bilingue (français / anglais) fluide et parfaitement lisible sur smartphone.</li>
+  <li>Faciliter la conversion par des formulaires de devis directs et un accès immédiat à la conciergerie WhatsApp.</li>
+</ul>
+
+<h2>Solution développée</h2>
+<p>Galsen Technologie a développé la plateforme web de <strong>SLAAC Voyages</strong> sous <strong>Next.js</strong>, <strong>React</strong> et <strong>Tailwind CSS</strong>, hébergée sur <strong>Vercel</strong>. Dès la page d'accueil, un module d'orientation express guide l'utilisateur vers les forfaits adaptés, complété par des pages détaillées pour les excursions, la billetterie, l'assistance visas, les hébergements et les guides de voyage.</p>
+
+<h2>Fonctionnalités principales</h2>
+<ul>
+  <li>Plateforme bilingue français et anglais (FR / EN) adaptée aux voyageurs locaux, à la diaspora et aux délégations internationales.</li>
+  <li>Orientation rapide en 3 parcours : accueil au Sénégal (transferts AIBD, résidences vérifiées, excursions), mobilité internationale (visas, billets, Omra, croisières) et voyages d'affaires / MICE.</li>
+  <li>Présentation structurée des 6 pôles de prestations et page dédiée à l'accompagnement logistique JOJ Dakar 2026 (/dakar-2026).</li>
+  <li>Catalogue d'excursions et circuits (Île de Gorée, Lac Rose, Delta du Saloum, Saint-Louis, Parc du Djoudj, Casamance) et espace guides.</li>
+  <li>Formulaires de demande de devis intégrés et bouton de conciergerie WhatsApp optimisés pour la navigation mobile.</li>
+</ul>`,
+    techStack: ['Next.js', 'React', 'Tailwind CSS', 'Vercel'],
+    imageUrl: '/projects/slaac-voyages/desktop.webp',
+    mediaFolder: 'slaac-voyages',
+    liveUrl: 'https://slaacvoyages.com',
     deploymentStatus: 'EN_PRODUCTION',
     published: true,
   },
