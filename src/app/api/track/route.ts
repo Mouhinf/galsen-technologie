@@ -1,71 +1,84 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { detectDevice, shouldSkipTrackingEvent } from '@/lib/tracking-filter';
 
-function detectDevice(ua: string | null): string {
-  if (!ua) return 'desktop';
-  if (/mobile|android|iphone|ipod|blackberry/i.test(ua)) return 'mobile';
-  if (/tablet|ipad|playbook|silk/i.test(ua)) return 'tablet';
-  return 'desktop';
+const PAGEVIEW_DEDUP_MS = 5 * 60 * 1000; // 5 minutes
+const MAX_DEDUP_ENTRIES = 2000;
+const recentPageViews = new Map<string, number>();
+
+function isDuplicatePageView(key: string, now: number): boolean {
+  const prev = recentPageViews.get(key);
+  if (prev && now - prev < PAGEVIEW_DEDUP_MS) {
+    return true;
+  }
+  if (recentPageViews.size >= MAX_DEDUP_ENTRIES) {
+    const oldestKey = recentPageViews.keys().next().value;
+    if (oldestKey) recentPageViews.delete(oldestKey);
+  }
+  recentPageViews.set(key, now);
+  return false;
 }
 
-const geoCache = new Map<string, { country: string; city: string; region: string }>();
-
-async function geoLocate(ip: string): Promise<{ country: string; city: string; region: string } | null> {
-  if (geoCache.has(ip)) return geoCache.get(ip)!;
+function decodeHeaderValue(val: string | null): string | null {
+  if (!val) return null;
   try {
-    const res = await fetch(`http://ip-api.com/json/${ip}?fields=status,country,city,regionName`, { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.status === 'success') {
-      const result = { country: data.country, city: data.city || '', region: data.regionName || '' };
-      geoCache.set(ip, result);
-      return result;
-    }
-  } catch {}
-  return null;
+    return decodeURIComponent(val);
+  } catch {
+    return val;
+  }
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { type, path, referrer, userAgent, actionType, metadata, clientIp } = body;
+    const { type, path, referrer, userAgent, actionType, metadata } = body ?? {};
+
+    const ua = String(userAgent || req.headers.get('user-agent') || '');
+    if (shouldSkipTrackingEvent(type, actionType, ua)) {
+      return new NextResponse(null, { status: 204 });
+    }
 
     const sessionId = req.cookies.get('gs_session')?.value || crypto.randomUUID();
-    const ua = userAgent || req.headers.get('user-agent') || '';
     const device = detectDevice(ua);
 
-    let country: string | null = null;
-    let city: string | null = null;
-    let region: string | null = null;
+    // Utilise directement les en-têtes géographiques natifs Vercel (zéro appel réseau externe)
+    const country = decodeHeaderValue(req.headers.get('x-vercel-ip-country'));
+    const city = decodeHeaderValue(req.headers.get('x-vercel-ip-city'));
+    const region = decodeHeaderValue(req.headers.get('x-vercel-ip-country-region'));
 
-    // Prefer geolocation from client IP (detected via browser ipify)
-    if (clientIp) {
-      const geo = await geoLocate(clientIp);
-      if (geo) {
-        country = geo.country;
-        city = geo.city || null;
-        region = geo.region || null;
+    if (
+      type === 'pageview' &&
+      typeof path === 'string' &&
+      path.length > 0 &&
+      !path.startsWith('/admin') &&
+      !path.startsWith('/api/')
+    ) {
+      const dedupKey = `${sessionId}:${path}`;
+      if (!isDuplicatePageView(dedupKey, Date.now())) {
+        await prisma.visit.create({
+          data: {
+            sessionId,
+            path: path.slice(0, 500),
+            referrer: typeof referrer === 'string' ? referrer.slice(0, 500) : null,
+            userAgent: ua.slice(0, 500),
+            country,
+            city,
+            region,
+            device,
+          },
+        });
       }
-    }
-
-    // Fallback to Vercel headers
-    if (!country) {
-      country = req.headers.get('x-vercel-ip-country') || null;
-      city = city || req.headers.get('x-vercel-ip-city') || null;
-      region = region || req.headers.get('x-vercel-ip-country-region') || null;
-    }
-
-    if (type === 'pageview' && path && !path.startsWith('/admin') && !path.startsWith('/api/')) {
-      await prisma.visit.create({
-        data: { sessionId, path: path || '/', referrer: referrer || null, userAgent: ua, country, city, region, device },
-      });
-    } else if (type === 'action') {
+    } else if (type === 'action' && typeof actionType === 'string' && actionType.length > 0) {
       await prisma.userAction.create({
-        data: { sessionId, actionType: actionType || 'unknown', metadata: metadata || {} },
+        data: {
+          sessionId,
+          actionType: actionType.slice(0, 100),
+          metadata: metadata && typeof metadata === 'object' ? metadata : {},
+        },
       });
     }
 
-    const res = NextResponse.json(null, { status: 204 });
+    const res = new NextResponse(null, { status: 204 });
     res.cookies.set('gs_session', sessionId, {
       httpOnly: true,
       secure: true,
@@ -75,6 +88,6 @@ export async function POST(req: NextRequest) {
     });
     return res;
   } catch {
-    return NextResponse.json(null, { status: 204 });
+    return new NextResponse(null, { status: 204 });
   }
 }

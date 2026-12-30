@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { testimonialSchema, formatZodErrors } from '@/lib/validation';
+import { CACHE_TAGS, revalidatePublicContent } from '@/lib/cache-revalidate';
 
 export async function GET() {
   const testimonials = await prisma.testimonial.findMany({
@@ -30,5 +31,6 @@ export async function POST(req: NextRequest) {
       published: data.published,
     },
   });
+  revalidatePublicContent(CACHE_TAGS.testimonials, ['/']);
   return NextResponse.json(testimonial, { status: 201 });
 }

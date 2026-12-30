@@ -2,7 +2,7 @@ import React from 'react';
 import TechGrid from '@/components/ui/TechGrid';
 import Navbar from '@/components/site/Navbar';
 import Footer from '@/components/site/Footer';
-import prisma from '@/lib/prisma';
+import { getServices } from '@/lib/data';
 import { TrackedLink } from '@/components/ui/TrackedLink';
 
 export const metadata = {
@@ -14,13 +14,10 @@ import Link from 'next/link';
 import { MessageCircle, ArrowRight } from 'lucide-react';
 import { WHATSAPP_NUMBER } from '@/lib/constants';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 export default async function ServicesPage() {
-  const services = await prisma.service.findMany({
-    where: { active: true },
-    orderBy: { order: 'asc' },
-  });
+  const services = await getServices();
 
   const displayServices = services.length > 0 ? services.map(s => ({
     slug: s.slug,

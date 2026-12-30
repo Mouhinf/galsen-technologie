@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { generateSlug } from '@/lib/slug';
 import { postUpdateSchema, formatZodErrors } from '@/lib/validation';
+import { CACHE_TAGS, revalidatePublicContent } from '@/lib/cache-revalidate';
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const post = await prisma.post.findUnique({ where: { id: params.id } });
@@ -32,10 +33,22 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (parsed.data.published !== undefined) data.published = parsed.data.published;
 
   const post = await prisma.post.update({ where: { id: params.id }, data });
+  revalidatePublicContent(CACHE_TAGS.posts, [
+    '/',
+    '/blog',
+    `/blog/${post.slug}`,
+    '/sitemap.xml',
+  ]);
   return NextResponse.json(post);
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  await prisma.post.delete({ where: { id: params.id } });
+  const deleted = await prisma.post.delete({ where: { id: params.id } });
+  revalidatePublicContent(CACHE_TAGS.posts, [
+    '/',
+    '/blog',
+    `/blog/${deleted.slug}`,
+    '/sitemap.xml',
+  ]);
   return NextResponse.json({ success: true });
 }

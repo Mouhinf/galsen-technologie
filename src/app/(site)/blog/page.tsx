@@ -6,7 +6,7 @@ import BlogClient from '@/components/site/BlogClient';
 import { getPosts } from '@/lib/data';
 import type { Post } from '@prisma/client';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 export const metadata = {
   title: 'Blog Tech Sénégal | IA, Web, Cybersécurité, Digital Afrique — Galsen Technologie',
@@ -17,15 +17,18 @@ export const metadata = {
 export default async function BlogPage() {
   const posts = await getPosts();
 
-  const postViews = posts.map((p: Post) => ({
-    slug: p.slug,
-    title: p.title,
-    category: p.category,
-    date: p.createdAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
-    imageUrl: p.imageUrl,
-    excerpt: p.excerpt,
-    createdAt: p.createdAt.toISOString(),
-  }));
+  const postViews = posts.map((p: Post) => {
+    const createdDate = new Date(p.createdAt);
+    return {
+      slug: p.slug,
+      title: p.title,
+      category: p.category,
+      date: createdDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }),
+      imageUrl: p.imageUrl,
+      excerpt: p.excerpt,
+      createdAt: createdDate.toISOString(),
+    };
+  });
 
   return (
     <main id="main-content" className="min-h-screen">

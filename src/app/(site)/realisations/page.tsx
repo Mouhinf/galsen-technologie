@@ -6,7 +6,7 @@ import RealisationsClient from '@/components/site/RealisationsClient';
 import { getProjects } from '@/lib/data';
 import type { Project } from '@prisma/client';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 export const metadata = {
   title: 'Nos Réalisations — Portfolio Web & Digital à Dakar',
