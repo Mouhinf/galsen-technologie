@@ -3,10 +3,18 @@ import prisma from '@/lib/prisma';
 import { generateSlug } from '@/lib/slug';
 import { projectSchema, formatZodErrors } from '@/lib/validation';
 import { sortPortfolioProjects } from '@/lib/portfolio-seed-data';
+import { CACHE_TAGS, revalidatePublicContent } from '@/lib/cache-revalidate';
 
 export async function GET() {
-  const projects = await prisma.project.findMany({ orderBy: { createdAt: 'desc' } });
-  return NextResponse.json(sortPortfolioProjects(projects));
+  try {
+    const projects = await prisma.project.findMany({ orderBy: { createdAt: 'desc' } });
+    return NextResponse.json(sortPortfolioProjects(projects));
+  } catch {
+    return NextResponse.json(
+      { error: 'Base de données temporairement indisponible.' },
+      { status: 503 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -37,5 +45,11 @@ export async function POST(req: NextRequest) {
       published: data.published,
     },
   });
+  revalidatePublicContent(CACHE_TAGS.projects, [
+    '/',
+    '/realisations',
+    `/realisations/${project.slug}`,
+    '/sitemap.xml',
+  ]);
   return NextResponse.json(project, { status: 201 });
 }

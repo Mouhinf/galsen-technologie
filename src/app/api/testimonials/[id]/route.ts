@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { testimonialUpdateSchema, formatZodErrors } from '@/lib/validation';
+import { CACHE_TAGS, revalidatePublicContent } from '@/lib/cache-revalidate';
 
 export async function PATCH(
   req: NextRequest,
@@ -26,6 +27,7 @@ export async function PATCH(
       where: { id: params.id },
       data,
     });
+    revalidatePublicContent(CACHE_TAGS.testimonials, ['/']);
     return NextResponse.json(testimonial);
   } catch {
     return NextResponse.json({ error: 'Testimonial not found' }, { status: 404 });
@@ -38,6 +40,7 @@ export async function DELETE(
 ) {
   try {
     await prisma.testimonial.delete({ where: { id: params.id } });
+    revalidatePublicContent(CACHE_TAGS.testimonials, ['/']);
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: 'Testimonial not found' }, { status: 404 });

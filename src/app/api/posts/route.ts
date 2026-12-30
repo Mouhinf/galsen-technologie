@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { generateSlug } from '@/lib/slug';
 import { postSchema, formatZodErrors } from '@/lib/validation';
+import { CACHE_TAGS, revalidatePublicContent } from '@/lib/cache-revalidate';
 
 export async function GET() {
   const posts = await prisma.post.findMany({ orderBy: { createdAt: 'desc' } });
@@ -32,5 +33,11 @@ export async function POST(req: NextRequest) {
       published: data.published,
     },
   });
+  revalidatePublicContent(CACHE_TAGS.posts, [
+    '/',
+    '/blog',
+    `/blog/${post.slug}`,
+    '/sitemap.xml',
+  ]);
   return NextResponse.json(post, { status: 201 });
 }

@@ -7,17 +7,16 @@ import TechGrid from '@/components/ui/TechGrid';
 import Navbar from '@/components/site/Navbar';
 import Footer from '@/components/site/Footer';
 import ProjectContactForm from './ProjectContactForm';
-import prisma from '@/lib/prisma';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { serverSanitizeHtml } from '@/lib/server-sanitize';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary-url';
 import {
   PORTFOLIO_MEDIA_FOLDERS,
   PORTFOLIO_SLUG_ALIASES,
-  sortPortfolioProjects,
 } from '@/lib/portfolio-seed-data';
+import { getProjectBySlug, getRelatedProjects } from '@/lib/data';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 interface GalleryItem {
   src: string;
@@ -75,7 +74,7 @@ function getSupplementaryGallery(slug: string, title: string, imageUrl: string):
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const canonicalSlug = PORTFOLIO_SLUG_ALIASES[params.slug] || params.slug;
-  const project = await prisma.project.findUnique({ where: { slug: canonicalSlug } });
+  const project = await getProjectBySlug(canonicalSlug);
   if (!project || !project.published) {
     return { title: 'Projet non trouvé' };
   }
@@ -106,7 +105,7 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
     permanentRedirect(`/realisations/${aliasTarget}`);
   }
 
-  const project = await prisma.project.findUnique({ where: { slug: params.slug } });
+  const project = await getProjectBySlug(params.slug);
 
   if (!project || !project.published) {
     notFound();
@@ -126,11 +125,7 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
   const isLive = Boolean(project.liveUrl && project.liveUrl.trim().length > 0);
   const gallery = hasImage ? getSupplementaryGallery(project.slug, project.title, project.imageUrl) : [];
 
-  const relatedProjectsRaw = await prisma.project.findMany({
-    where: { published: true, category: project.category, slug: { not: project.slug } },
-    orderBy: { createdAt: 'desc' },
-  });
-  const relatedProjects = sortPortfolioProjects(relatedProjectsRaw).slice(0, 3);
+  const relatedProjects = await getRelatedProjects(project.category, project.slug, 3);
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',

@@ -89,6 +89,52 @@ export function sortPortfolioProjects<
   });
 }
 
+export interface FallbackProjectRecord {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  client: string | null;
+  year: string | null;
+  description: string;
+  content: string;
+  techStack: string;
+  imageUrl: string;
+  liveUrl: string | null;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const FALLBACK_TIMESTAMP = new Date('2026-12-04T00:00:00.000Z');
+
+/**
+ * Construit un jeu de repli résilient basé sur les 10 réalisations vérifiées.
+ * Utilisé uniquement lorsque la base PostgreSQL est temporairement indisponible
+ * afin que /realisations et /realisations/[slug] ne s'affichent jamais vides.
+ */
+export function getFallbackProjects(): FallbackProjectRecord[] {
+  const mapped: FallbackProjectRecord[] = PORTFOLIO_PROJECTS_SEED.filter((p) => p.published).map(
+    (item) => ({
+      id: `fallback-${item.slug}`,
+      title: item.title,
+      slug: item.slug,
+      category: item.category,
+      client: item.client,
+      year: item.year,
+      description: item.description,
+      content: item.content,
+      techStack: JSON.stringify(item.techStack),
+      imageUrl: item.imageUrl,
+      liveUrl: item.liveUrl,
+      published: item.published,
+      createdAt: FALLBACK_TIMESTAMP,
+      updatedAt: FALLBACK_TIMESTAMP,
+    })
+  );
+  return sortPortfolioProjects(mapped);
+}
+
 export const PORTFOLIO_MEDIA_FOLDERS: Record<string, string> = {
   'sentrados': 'sentrados',
   'terra-vision-immo': 'terra-vision-immo',

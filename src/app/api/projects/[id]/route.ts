@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { generateSlug } from '@/lib/slug';
 import { projectUpdateSchema, formatZodErrors } from '@/lib/validation';
+import { CACHE_TAGS, revalidatePublicContent } from '@/lib/cache-revalidate';
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const project = await prisma.project.findUnique({ where: { id: params.id } });
@@ -40,10 +41,22 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (parsed.data.published !== undefined) data.published = parsed.data.published;
 
   const project = await prisma.project.update({ where: { id: params.id }, data });
+  revalidatePublicContent(CACHE_TAGS.projects, [
+    '/',
+    '/realisations',
+    `/realisations/${project.slug}`,
+    '/sitemap.xml',
+  ]);
   return NextResponse.json(project);
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  await prisma.project.delete({ where: { id: params.id } });
+  const deleted = await prisma.project.delete({ where: { id: params.id } });
+  revalidatePublicContent(CACHE_TAGS.projects, [
+    '/',
+    '/realisations',
+    `/realisations/${deleted.slug}`,
+    '/sitemap.xml',
+  ]);
   return NextResponse.json({ success: true });
 }

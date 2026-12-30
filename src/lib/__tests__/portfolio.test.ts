@@ -2,6 +2,7 @@ import {
   PORTFOLIO_PROJECTS_SEED,
   PORTFOLIO_CATEGORIES,
   PORTFOLIO_HEADLINE_SLUGS,
+  getFallbackProjects,
   sortPortfolioProjects,
 } from '../portfolio-seed-data';
 import { projectSchema } from '../validation';
@@ -101,5 +102,17 @@ describe('Portfolio seed data & validation', () => {
     expect(withNew.slice(0, 6).map((p) => p.slug)).toEqual(PORTFOLIO_HEADLINE_SLUGS);
     expect(withNew[6].slug).toBe('nouveau-projet-client');
     expect(withNew[withNew.length - 1].slug).toBe('cheikhany-immo');
+  });
+
+  it('builds a resilient fallback dataset of 10 ordered projects when DB is unavailable', () => {
+    const fallback = getFallbackProjects();
+    expect(fallback).toHaveLength(10);
+    expect(fallback.slice(0, 6).map((p) => p.slug)).toEqual(PORTFOLIO_HEADLINE_SLUGS);
+    expect(fallback[fallback.length - 1].slug).toBe('cheikhany-immo');
+    for (const p of fallback) {
+      expect(p.createdAt).toBeInstanceOf(Date);
+      expect(p.updatedAt).toBeInstanceOf(Date);
+      expect(() => JSON.parse(p.techStack)).not.toThrow();
+    }
   });
 });

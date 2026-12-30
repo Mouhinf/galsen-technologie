@@ -5,15 +5,15 @@ import TechGrid from '@/components/ui/TechGrid';
 import Navbar from '@/components/site/Navbar';
 import Footer from '@/components/site/Footer';
 import ServiceContactForm from './ServiceContactForm';
-import prisma from '@/lib/prisma';
+import { getRelatedServices, getServiceBySlug } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import { serverSanitizeHtml } from '@/lib/server-sanitize';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary-url';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const service = await prisma.service.findUnique({ where: { slug: params.slug } });
+  const service = await getServiceBySlug(params.slug);
   if (!service) return { title: 'Service non trouvé | Galsen Technologie' };
   return {
     title: `${service.title} | Galsen Technologie`,
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function ServiceDetailPage({ params }: { params: { slug: string } }) {
-  const service = await prisma.service.findUnique({ where: { slug: params.slug } });
+  const service = await getServiceBySlug(params.slug);
 
   if (!service) {
     notFound();
@@ -33,11 +33,7 @@ export default async function ServiceDetailPage({ params }: { params: { slug: st
   const safeContent = serverSanitizeHtml(service.content);
   const color = service.color.startsWith('var') ? '#22C55E' : service.color;
 
-  const relatedServices = await prisma.service.findMany({
-    where: { active: true, slug: { not: service.slug } },
-    take: 3,
-    orderBy: { order: 'asc' },
-  });
+  const relatedServices = await getRelatedServices(service.slug, 3);
 
   return (
     <main id="main-content" className="min-h-screen">

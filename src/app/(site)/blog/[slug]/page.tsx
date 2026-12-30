@@ -3,16 +3,16 @@ import TechGrid from '@/components/ui/TechGrid';
 import Navbar from '@/components/site/Navbar';
 import Footer from '@/components/site/Footer';
 import Link from 'next/link';
-import prisma from '@/lib/prisma';
+import { getPostBySlug, getRelatedPosts } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import { serverSanitizeHtml } from '@/lib/server-sanitize';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinary-url';
 import { ArrowRight } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const post = await prisma.post.findUnique({ where: { slug: params.slug } });
+  const post = await getPostBySlug(params.slug);
   if (!post) return { title: 'Article non trouvé | Galsen Technologie' };
   return {
     title: `${post.title} | Galsen Technologie`,
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
-  const post = await prisma.post.findUnique({ where: { slug: params.slug } });
+  const post = await getPostBySlug(params.slug);
 
   if (!post) {
     notFound();
@@ -31,11 +31,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
   const tags = (() => { try { return JSON.parse(post.tags); } catch { return []; } })() as string[];
   const formattedDate = new Date(post.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  const relatedPosts = await prisma.post.findMany({
-    where: { published: true, category: post.category, slug: { not: post.slug } },
-    take: 3,
-    orderBy: { createdAt: 'desc' },
-  });
+  const relatedPosts = await getRelatedPosts(post.category, post.slug, 3);
 
   return (
     <main id="main-content" className="min-h-screen">

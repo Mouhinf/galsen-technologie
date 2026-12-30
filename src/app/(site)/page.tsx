@@ -18,7 +18,7 @@ export const metadata = {
   alternates: { canonical: 'https://galsentechnologie.com' },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 const partners = ['Madar', 'Linguère Digital Innovation', 'Assirik Tours', 'Diaz Automobile', 'SLAAC Voyages'];
 
